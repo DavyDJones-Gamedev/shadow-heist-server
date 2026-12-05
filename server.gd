@@ -11,22 +11,32 @@ var ws_peer: WebSocketMultiplayerPeer
 var rooms: Dictionary = {} # room_code -> { "owner": peer_id, "members": Array[int], "state": String }
 var peer_room: Dictionary = {} # peer_id -> room_code
 
+
 func _ready() -> void:
 	var port := DEFAULT_PORT
+
+	var render_port := OS.get_environment("PORT")
+	if render_port.is_valid_int():
+		port = int(render_port)
+
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--port="):
 			port = int(arg.trim_prefix("--port="))
+
 	ws_peer = WebSocketMultiplayerPeer.new()
-	var err := ws_peer.create_server(port, "*")
+	var err := ws_peer.create_server(port, "0.0.0.0")
+
 	if err != OK:
 		push_error("Could not start WebSocket server on port %d (error %d)" % [port, err])
 		get_tree().quit(1)
 		return
+
 	multiplayer.multiplayer_peer = ws_peer
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	print("Shadow Heist WebSocket lobby server listening on port %d" % port)
-	print("Transport ready. Gameplay replication is not yet connected to this server.")
+
+	print("SHADOW_HEIST_SERVER_READY port=%d" % port)
+
 
 func _on_peer_connected(peer_id: int) -> void:
 	print("WebSocket peer connected: ", peer_id)
