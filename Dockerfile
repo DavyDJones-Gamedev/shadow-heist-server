@@ -23,9 +23,9 @@ WORKDIR /app
 
 COPY . /app/
 
-# Import project resources before starting the server
-RUN godot --headless --editor --path /app --import --quit
+# Import the actual Godot project
+RUN /usr/local/bin/godot --headless --editor --path /app/godot-project --import --quit
 
 EXPOSE 9081
 
-CMD ["/usr/local/bin/godot", "--headless", "--audio-driver", "Dummy", "--path", "/app", "--", "--dedicated-server"]
+CMD ["/usr/local/bin/godot", "--headless", "--audio-driver", "Dummy", "--path", "/app/godot-project", "--", "--dedicated-server"]
