@@ -1778,9 +1778,19 @@ func _on_server_disconnected() -> void:
 
 
 func _broadcast_lobby() -> void:
+	if not is_host:
+		return
+
+	if multiplayer.multiplayer_peer == null:
+		return
+
+	if multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
+
 	var info := {}
 	for id in players:
 		info[id] = players[id].team
+
 	rpc_lobby.rpc(info, mode, mission, level_idx, lobby_owner_id)
 	_refresh_lobby()
 
