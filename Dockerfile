@@ -21,7 +21,7 @@ RUN curl -fL "https://github.com/godotengine/godot/releases/download/${GODOT_VER
 
 WORKDIR /app
 
-COPY godot-project/ /app/
+COPY . /app/
 
 # Import project resources before starting the server
 RUN godot --headless --editor --path /app --import --quit
