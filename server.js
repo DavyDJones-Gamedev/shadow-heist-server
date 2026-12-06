@@ -8,8 +8,13 @@ const MAX_PLAYERS = 4;
 
 const rooms = new Map();
 
+
 const server = http.createServer((req, res) => {
-  if (req.url === "/" || req.url === "/health") {
+  const requestPath = new URL(req.url, "http://localhost").pathname;
+
+  console.log("HTTP REQUEST:", requestPath);
+
+  if (requestPath === "/" || requestPath === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({
       ok: true,
@@ -18,6 +23,11 @@ const server = http.createServer((req, res) => {
     }));
     return;
   }
+
+  res.writeHead(404);
+  res.end("Not found");
+});
+
 
   res.writeHead(404);
   res.end("Not found");
