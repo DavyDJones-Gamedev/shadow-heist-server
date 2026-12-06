@@ -1,35 +1,62 @@
 
-FROM debian:bookworm-slim
+const http = require("http");
+const { spawn } = require("child_process");
+const httpProxy = require("http-proxy");
 
-ARG GODOT_VERSION=4.7.2
-ENV DEBIAN_FRONTEND=noninteractive
+const PORT = Number(process.env.PORT || 10000);
+const GODOT_PORT = 9081;
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl unzip \
-    nodejs npm \
-    libfontconfig1 libx11-6 libxcursor1 \
-    libxinerama1 libxrandr2 libxi6 libgl1 \
-    libasound2 libpulse0 libudev1 libdbus-1-3 \
-    libxkbcommon0 libwayland-client0 libwayland-cursor0 \
-    libwayland-egl1 libdecor-0-0 \
-    && rm -rf /var/lib/apt/lists/*
+const proxy = httpProxy.createProxyServer({
+  target: `ws://127.0.0.1:${GODOT_PORT}`,
+  ws: true,
+  changeOrigin: true
+});
 
-RUN curl -fL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
-    -o /tmp/godot.zip \
-    && unzip -q /tmp/godot.zip -d /usr/local/bin \
-    && rm /tmp/godot.zip \
-    && mv /usr/local/bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot \
-    && chmod +x /usr/local/bin/godot
+proxy.on("error", (err) => {
+  console.error("WebSocket proxy error:", err.message);
+});
 
-WORKDIR /app
+const server = http.createServer((req, res) => {
+  if (req.url === "/health" || req.url === "/") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({
+      ok: true,
+      service: "shadow-heist-game-server"
+    }));
+    return;
+  }
 
-COPY package*.json ./
-RUN npm install --omit=dev
+  res.writeHead(404);
+  res.end("Not found");
+});
 
-COPY . /app/
+server.on("upgrade", (req, socket, head) => {
+  proxy.ws(req, socket, head);
+});
 
-RUN /usr/local/bin/godot --headless --editor --path /app/godot-project --import --quit
+const godot = spawn(
+  "/usr/local/bin/godot",
+  [
+    "--headless",
+    "--audio-driver", "Dummy",
+    "--path", "/app/godot-project",
+    "--",
+    "--dedicated-server"
+  ],
+  {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      GODOT_WS_PORT: String(GODOT_PORT)
+    }
+  }
+);
 
-EXPOSE 10000 9081
+godot.on("exit", (code) => {
+  console.error("Godot server exited:", code);
+  process.exit(code || 1);
+});
 
-CMD ["node", "server.js"]
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`HTTP and WebSocket proxy listening on ${PORT}`);
+});
