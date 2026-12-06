@@ -502,7 +502,7 @@ func _ready() -> void:
 
 func _start_dedicated_server() -> void:
 	var port_text := OS.get_environment("GODOT_WS_PORT")
-    var server_port := int(port_text) if port_text.is_valid_int() else 9081
+	var server_port := int(port_text) if port_text.is_valid_int() else 9081
 	var ws_peer := WebSocketMultiplayerPeer.new()
 	var err := ws_peer.create_server(server_port, "0.0.0.0")
 	if err != OK:
