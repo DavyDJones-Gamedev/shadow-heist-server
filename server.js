@@ -17,8 +17,10 @@ proxy.on("error", (err) => {
 });
 
 const server = http.createServer((req, res) => {
-  if (req.url === "/health" || req.url === "/") {
-    res.writeHead(200, { "Content-Type": "application/json" });
+  if (req.url === "/" || req.url === "/health") {
+    res.writeHead(200, {
+      "Content-Type": "application/json"
+    });
     res.end(JSON.stringify({
       ok: true,
       service: "shadow-heist-game-server"
@@ -34,29 +36,31 @@ server.on("upgrade", (req, socket, head) => {
   proxy.ws(req, socket, head);
 });
 
-const godot = spawn(
-  "/usr/local/bin/godot",
-  [
-    "--headless",
-    "--audio-driver", "Dummy",
-    "--path", "/app/godot-project",
-    "--",
-    "--dedicated-server"
-  ],
-  {
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      GODOT_WS_PORT: String(GODOT_PORT)
-    }
-  }
-);
-
-godot.on("exit", (code) => {
-  console.error("Godot server exited:", code);
-  process.exit(code || 1);
-});
-
+// Start the HTTP server FIRST.
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`HTTP and WebSocket proxy listening on ${PORT}`);
+  console.log(`HTTP server listening on port ${PORT}`);
+
+  // Start Godot only after HTTP is listening.
+  const godot = spawn(
+    "/usr/local/bin/godot",
+    [
+      "--headless",
+      "--audio-driver", "Dummy",
+      "--path", "/app/godot-project",
+      "--",
+      "--dedicated-server"
+    ],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        GODOT_WS_PORT: String(GODOT_PORT)
+      }
+    }
+  );
+
+  godot.on("exit", (code) => {
+    console.error("Godot server exited:", code);
+    process.exit(code || 1);
+  });
 });
