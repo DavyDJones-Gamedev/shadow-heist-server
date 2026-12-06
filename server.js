@@ -18,7 +18,9 @@ proxy.on("error", (err) => {
 const server = http.createServer((req, res) => {
   console.log("INCOMING HTTP REQUEST:", req.method, req.url);
 
-  if (req.url === "/" || req.url === "/health") {
+const requestPath = new URL(req.url, "http://localhost").pathname;
+
+  if (requestPath === "/" || requestPath === "/health") {
     res.writeHead(200, {
       "Content-Type": "application/json"
     });
