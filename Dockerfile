@@ -30,6 +30,6 @@ COPY . /app/
 
 RUN /usr/local/bin/godot --headless --editor --path /app/godot-project --import --quit
 
-EXPOSE 10000 9081
+EXPOSE 10000
 
 CMD ["node", "server.js"]
