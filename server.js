@@ -15,14 +15,25 @@ const server = http.createServer((req, res) => {
   console.log("HTTP REQUEST:", requestPath);
 
   if (requestPath === "/" || requestPath === "/health") {
-    res.writeHead(200, { "Content-Type": "application/json" });
+    res.writeHead(200, {
+      "Content-Type": "application/json"
+    });
+
     res.end(JSON.stringify({
       ok: true,
       service: "shadow-heist-lobby",
       rooms: rooms.size
     }));
+
     return;
   }
+
+  res.writeHead(404, {
+    "Content-Type": "text/plain"
+  });
+
+  res.end("Not found");
+});
 
   res.writeHead(404);
   res.end("Not found");
