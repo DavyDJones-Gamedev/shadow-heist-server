@@ -35,14 +35,6 @@ const server = http.createServer((req, res) => {
   res.end("Not found");
 });
 
-  res.writeHead(404);
-  res.end("Not found");
-});
-
-
-  res.writeHead(404);
-  res.end("Not found");
-});
 
 const wss = new WebSocketServer({ noServer: true });
 
