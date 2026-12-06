@@ -17,30 +17,38 @@ proxy.on("error", (err) => {
 });
 
 const server = http.createServer((req, res) => {
+  console.log("INCOMING HTTP REQUEST:", req.method, req.url);
+
   if (req.url === "/" || req.url === "/health") {
     res.writeHead(200, {
       "Content-Type": "application/json"
     });
+
     res.end(JSON.stringify({
       ok: true,
-      service: "shadow-heist-game-server"
+      service: "shadow-heist-game-server",
+      port: PORT,
+      godot_port: GODOT_PORT
     }));
+
     return;
   }
 
-  res.writeHead(404);
-  res.end("Not found");
+  res.writeHead(404, {
+    "Content-Type": "text/plain"
+  });
+
+  res.end("Node server received request: " + req.url);
 });
 
 server.on("upgrade", (req, socket, head) => {
+  console.log("INCOMING WEBSOCKET REQUEST:", req.url);
   proxy.ws(req, socket, head);
 });
 
-// Start the HTTP server FIRST.
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`HTTP server listening on port ${PORT}`);
+  console.log("SHADOW_HEIST_NODE_HTTP_READY port=" + PORT);
 
-  // Start Godot only after HTTP is listening.
   const godot = spawn(
     "/usr/local/bin/godot",
     [
